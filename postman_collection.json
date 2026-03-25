@@ -1,0 +1,528 @@
+{
+  "info": {
+    "name": "LMS API",
+    "description": "Learning Management System — full API collection with tests.\n\nWorkflow:\n1. Run 'Create Parent' → parentId auto-saved\n2. Run 'Create Student' → studentId auto-saved\n3. Run 'Create Class' → classId auto-saved\n4. Run 'Create Subscription' → subscriptionId auto-saved\n5. Run 'Register Student to Class' → registrationId auto-saved\n6. Use cancel/use-session/detail endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001", "type": "string" },
+    { "key": "parentId", "value": "", "type": "string" },
+    { "key": "studentId", "value": "", "type": "string" },
+    { "key": "classId", "value": "", "type": "string" },
+    { "key": "subscriptionId", "value": "", "type": "string" },
+    { "key": "registrationId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Parents",
+      "item": [
+        {
+          "name": "Create Parent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('success = true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('has id', () => pm.expect(res.data.id).to.be.a('string'));",
+                  "if (res.data?.id) pm.collectionVariables.set('parentId', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van An\",\n  \"phone\": \"0901234567\",\n  \"email\": \"an.nguyen@example.com\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/parents", "host": ["{{baseUrl}}"], "path": ["api", "parents"] }
+          }
+        },
+        {
+          "name": "Get All Parents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data is array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/parents", "host": ["{{baseUrl}}"], "path": ["api", "parents"] }
+          }
+        },
+        {
+          "name": "Get Parent by ID (with children)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('has students array', () => pm.expect(res.data.students).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/parents/{{parentId}}", "host": ["{{baseUrl}}"], "path": ["api", "parents", "{{parentId}}"] }
+          }
+        },
+        {
+          "name": "[Error] Duplicate email/phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate\",\n  \"phone\": \"0901234567\",\n  \"email\": \"an.nguyen@example.com\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/parents", "host": ["{{baseUrl}}"], "path": ["api", "parents"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Create Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('has parent_id', () => pm.expect(res.data.parent_id).to.be.a('string'));",
+                  "if (res.data?.id) pm.collectionVariables.set('studentId', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyen Van Minh\",\n  \"dob\": \"2012-03-15\",\n  \"gender\": \"male\",\n  \"current_grade\": \"6\",\n  \"parent_id\": \"{{parentId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "Get All Students",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] }
+          }
+        },
+        {
+          "name": "Get Student by ID (with parent)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has parent object', () => pm.expect(pm.response.json().data.parent).to.be.an('object'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] }
+          }
+        },
+        {
+          "name": "Get Student Registrations",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}/registrations", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}", "registrations"] }
+          }
+        },
+        {
+          "name": "Get Student Subscriptions",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}/subscriptions", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}", "subscriptions"] }
+          }
+        },
+        {
+          "name": "[Error] Invalid parent_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"dob\": \"2012-01-01\",\n  \"gender\": \"male\",\n  \"current_grade\": \"5\",\n  \"parent_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Classes",
+      "item": [
+        {
+          "name": "Create Class",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (res.data?.id) pm.collectionVariables.set('classId', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Math Advanced A1\",\n  \"subject\": \"Mathematics\",\n  \"day_of_week\": \"Monday\",\n  \"time_slot\": \"08:00-09:30\",\n  \"teacher_name\": \"Mr. Tuan\",\n  \"max_students\": 15\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/classes", "host": ["{{baseUrl}}"], "path": ["api", "classes"] }
+          }
+        },
+        {
+          "name": "Get All Classes (with registered_count)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const classes = pm.response.json().data;",
+                  "pm.test('data is array', () => pm.expect(classes).to.be.an('array'));",
+                  "if (classes.length > 0) {",
+                  "  pm.test('has registered_count field', () => pm.expect(classes[0].registered_count).to.be.a('number'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/classes", "host": ["{{baseUrl}}"], "path": ["api", "classes"] }
+          }
+        },
+        {
+          "name": "Get Classes by Day (Monday)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/classes?day=Monday",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "classes"],
+              "query": [{ "key": "day", "value": "Monday" }]
+            }
+          }
+        },
+        {
+          "name": "Get Class by ID (with registered_count)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has registered_count', () => pm.expect(pm.response.json().data.registered_count).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}"] }
+          }
+        },
+        {
+          "name": "Get Registered Students for Class",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data is array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}/registrations", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}", "registrations"] }
+          }
+        },
+        {
+          "name": "[Error] Invalid time_slot format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad Class\",\n  \"subject\": \"X\",\n  \"day_of_week\": \"Monday\",\n  \"time_slot\": \"8am-10am\",\n  \"teacher_name\": \"X\",\n  \"max_students\": 10\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/classes", "host": ["{{baseUrl}}"], "path": ["api", "classes"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "Create Subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('used_sessions starts at 0', () => pm.expect(res.data.used_sessions).to.equal(0));",
+                  "if (res.data?.id) pm.collectionVariables.set('subscriptionId', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"{{studentId}}\",\n  \"package_name\": \"Standard 10 Sessions\",\n  \"start_date\": \"2026-01-01\",\n  \"end_date\": \"2026-12-31\",\n  \"total_sessions\": 10\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/subscriptions", "host": ["{{baseUrl}}"], "path": ["api", "subscriptions"] }
+          }
+        },
+        {
+          "name": "Get Subscription Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const sub = pm.response.json().data;",
+                  "pm.test('has session fields', () => {",
+                  "  pm.expect(sub.total_sessions).to.be.a('number');",
+                  "  pm.expect(sub.used_sessions).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/subscriptions/{{subscriptionId}}", "host": ["{{baseUrl}}"], "path": ["api", "subscriptions", "{{subscriptionId}}"] }
+          }
+        },
+        {
+          "name": "Use 1 Session (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('used_sessions incremented', () => pm.expect(pm.response.json().data.used_sessions).to.be.greaterThan(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/api/subscriptions/{{subscriptionId}}/use", "host": ["{{baseUrl}}"], "path": ["api", "subscriptions", "{{subscriptionId}}", "use"] }
+          }
+        },
+        {
+          "name": "Get All Subscriptions for Student",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}/subscriptions", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}", "subscriptions"] }
+          }
+        },
+        {
+          "name": "[Error] Use Session when Exhausted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 when no sessions left', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "description": "Run this after exhausting all sessions via multiple PATCH requests",
+            "url": { "raw": "{{baseUrl}}/api/subscriptions/{{subscriptionId}}/use", "host": ["{{baseUrl}}"], "path": ["api", "subscriptions", "{{subscriptionId}}", "use"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrations",
+      "item": [
+        {
+          "name": "Register Student to Class",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('has sessions_remaining', () => pm.expect(res.data.sessions_remaining).to.be.a('number'));",
+                  "pm.test('has sessions_used', () => pm.expect(res.data.sessions_used).to.be.a('number'));",
+                  "pm.test('has total_sessions', () => pm.expect(res.data.total_sessions).to.be.a('number'));",
+                  "if (res.data?.id) pm.collectionVariables.set('registrationId', res.data.id);",
+                  "console.log('Sessions remaining:', res.data?.sessions_remaining + '/' + res.data?.total_sessions);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"{{studentId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}/register", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}", "register"] }
+          }
+        },
+        {
+          "name": "Get Registrations for Student",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}/registrations", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}", "registrations"] }
+          }
+        },
+        {
+          "name": "Get Registered Students for Class",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}/registrations", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}", "registrations"] }
+          }
+        },
+        {
+          "name": "Cancel Registration (> 24h = refund)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('has refunded field', () => pm.expect(res.data.refunded).to.be.a('boolean'));",
+                  "console.log('Refunded:', res.data?.refunded, '|', res.data?.message);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/registrations/{{registrationId}}", "host": ["{{baseUrl}}"], "path": ["api", "registrations", "{{registrationId}}"] }
+          }
+        },
+        {
+          "name": "[Error] Register with No Subscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 — no valid subscription', () => pm.response.to.have.status(400));",
+                  "pm.test('error message present', () => pm.expect(pm.response.json().message).to.include('subscription'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"00000000-0000-0000-0000-000000000000\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}/register", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}", "register"] }
+          }
+        },
+        {
+          "name": "[Error] Register Duplicate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 — duplicate registration', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"{{studentId}}\"\n}"
+            },
+            "description": "Run this after a successful registration to test duplicate check",
+            "url": { "raw": "{{baseUrl}}/api/classes/{{classId}}/register", "host": ["{{baseUrl}}"], "path": ["api", "classes", "{{classId}}", "register"] }
+          }
+        }
+      ]
+    }
+  ]
+}
